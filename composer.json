@@ -1,11 +1,11 @@
 {
     "name": "takahironago/laravel-app-foundation",
-    "description": "Account, guest-trial and Stripe webhook building blocks shared by the ZEN and Tarot Laravel applications.",
+    "description": "Account, guest-trial and Stripe webhook building blocks shared by the ZEN (zen-app) and Tsukuyomi Tarot Journal (ec) Laravel applications.",
     "type": "library",
     "license": "MIT",
     "require": {
-        "php": "^8.3",
-        "guzzlehttp/guzzle": "^7.8.2 || ^8.0",
+        "php": "^8.4",
+        "guzzlehttp/guzzle": "^7.19.1 || ^8.8.1",
         "illuminate/auth": "^13.0",
         "illuminate/console": "^13.0",
         "illuminate/contracts": "^13.0",
