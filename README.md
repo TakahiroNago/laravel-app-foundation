@@ -1,6 +1,6 @@
 # laravel-app-foundation
 
-ZEN（zen-app）と月詠 TAROT JOURNAL（tarot-app）の 2 つの Laravel アプリケーションで同じ内容だったコードを、1 か所で保守するための共通パッケージです。
+ZEN（zen-app）と月詠 TAROT JOURNAL（ec）の 2 つの Laravel アプリケーションで同じ内容だったコードを、1 か所で保守するための共通パッケージです。
 
 両方のアプリで同一、またはほぼ同一だったものだけを入れています。認証の画面、管理画面、課金の処理のように、アプリごとに内容が違うものは入れていません。
 
@@ -8,11 +8,11 @@ ZEN（zen-app）と月詠 TAROT JOURNAL（tarot-app）の 2 つの Laravel ア�
 
 | クラス | 内容 | アプリ側で用意するもの |
 | --- | --- | --- |
-| `Http\Middleware\EnsureActiveUser` | 利用停止中（`is_active` が偽）のユーザーをログアウトさせ、ログイン画面へ戻す | ユーザーの `is_active` 属性、`login` という名前のルート |
+| `Http\Middleware\EnsureActiveUser` | 利用停止中（`is_active` が偽）のユーザーをログアウトさせ、ログイン画面へ戻す | ユーザーの `is_active` 属性、`login` という名前のルート。日本語以外で表示するなら、文言「このアカウントは現在ご利用いただけません。」の訳を `lang/{locale}.json` に置く |
 | `Http\Middleware\EnsureAdmin` | 管理者でなければ 403 | ユーザーモデルに `Contracts\Administrator` を実装する |
 | `Console\PromoteUserToAdmin` | `php artisan users:promote-admin {email}`。有効なユーザーを管理者にする | 同上 |
 | `Services\GuestTrialCreditService` | 端末ごとのゲスト試用回数の確認・消費・返却。端末のトークンは HMAC だけを保存する | `guest_trial_credits` テーブル（各アプリの migration が作成済み）、`config/app-foundation.php` の上限 |
-| `Http\Controllers\StripeWebhookController` | Stripe の署名を検証し、イベントをアプリのハンドラーへ渡す | `Contracts\HandlesStripeWebhooks` の実装をコンテナに登録する、`services.stripe.webhook_secret`、CSRF の除外 |
+| `Http\Controllers\StripeWebhookController` | Stripe の署名を検証し、イベントをアプリのハンドラーへ渡す | `Contracts\HandlesStripeWebhooks` の実装をコンテナに登録する、`services.stripe.webhook_secret`、CSRF の除外。いまは zen-app だけが使う |
 | `Mail\MailPortTransport` | MailPort の API でメールを送る Laravel のメールトランスポート（`mailport`） | `config/mail.php` のメーラー、`services.mailport` の API キーとエンドポイント |
 
 migration は含めていません。両方のアプリで適用済みの migration を、そのまま各アプリに残しています。
@@ -27,12 +27,12 @@ Packagist には登録していないので、`composer.json` にリポジトリ
         { "type": "vcs", "url": "https://github.com/TakahiroNago/laravel-app-foundation" }
     ],
     "require": {
-        "takahironago/laravel-app-foundation": "^0.1"
+        "takahironago/laravel-app-foundation": "^0.2"
     }
 }
 ```
 
-サービスプロバイダーは自動で登録されます。
+PHP 8.4 以上、Laravel 13 が必要です。サービスプロバイダーは自動で登録されます。
 
 ### 1. ユーザーモデル
 

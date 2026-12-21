@@ -21,6 +21,19 @@ it('signs a suspended user out and sends them to the login page', function () {
     $this->assertGuest();
 });
 
+it('tells a suspended user why in the language of the application', function () {
+    $user = User::create(['email' => 'suspended@example.com', 'is_active' => false]);
+
+    $this->actingAs($user)->get('/members')
+        ->assertSessionHasErrors(['email' => 'このアカウントは現在ご利用いただけません。']);
+
+    app('translator')->addLines(['*.このアカウントは現在ご利用いただけません。' => 'This account is currently unavailable.'], 'en', '*');
+    app()->setLocale('en');
+
+    $this->actingAs($user)->get('/members')
+        ->assertSessionHasErrors(['email' => 'This account is currently unavailable.']);
+});
+
 it('allows only administrators into admin routes', function () {
     $this->get('/admin')->assertForbidden();
 

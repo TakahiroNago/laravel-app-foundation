@@ -10,6 +10,7 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * Signs a suspended user out on their next request. Guests pass through.
  * Expects an `is_active` attribute on the user and a route named `login`.
+ * The message is a translation key, so an application can translate it in its lang/{locale}.json.
  */
 class EnsureActiveUser
 {
@@ -28,7 +29,7 @@ class EnsureActiveUser
             $request->session()->regenerateToken();
 
             return redirect()->route('login')->withErrors([
-                'email' => 'このアカウントは現在利用できません。',
+                'email' => __('このアカウントは現在ご利用いただけません。'),
             ]);
         }
 
