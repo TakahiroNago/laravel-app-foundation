@@ -62,3 +62,16 @@ it('answers 503 while the webhook secret is not configured', function () {
 
     expect($this->handler->events)->toBeEmpty();
 });
+
+it('reads the secret from the configuration key the application names', function () {
+    config([
+        'app-foundation.stripe_webhook.secret_config' => 'services.stripe.shop_webhook_secret',
+        'services.stripe.shop_webhook_secret' => 'whsec_shop_secret',
+    ]);
+    $payload = json_encode(['id' => 'evt_123', 'object' => 'event']);
+
+    postStripeWebhook($payload, signedStripeHeader($payload, 'whsec_test_secret'))->assertStatus(400);
+    postStripeWebhook($payload, signedStripeHeader($payload, 'whsec_shop_secret'))->assertOk();
+
+    expect($this->handler->events)->toHaveCount(1);
+});

@@ -10,14 +10,16 @@ use Stripe\Webhook;
 use TakahiroNago\AppFoundation\Contracts\HandlesStripeWebhooks;
 
 /**
- * Verifies the Stripe signature with `services.stripe.webhook_secret` and hands the event to the
- * application's handler. The route must be excluded from CSRF verification.
+ * Verifies the Stripe signature and hands the event to the application's handler. The signing
+ * secret is read from the configuration key named by `app-foundation.stripe_webhook.secret_config`
+ * (`services.stripe.webhook_secret` unless the application changes it). The route must be excluded
+ * from CSRF verification.
  */
 class StripeWebhookController
 {
     public function __invoke(Request $request, HandlesStripeWebhooks $handler): Response
     {
-        $webhookSecret = config('services.stripe.webhook_secret');
+        $webhookSecret = config((string) config('app-foundation.stripe_webhook.secret_config'));
         if (! is_string($webhookSecret) || $webhookSecret === '') {
             abort(503, 'Stripe webhook is not configured.');
         }
