@@ -12,7 +12,8 @@ ZEN（zen-app）と月詠 TAROT JOURNAL（ec）の 2 つの Laravel アプリケ
 | `Http\Middleware\EnsureAdmin` | 管理者でなければ 403 | ユーザーモデルに `Contracts\Administrator` を実装する |
 | `Console\PromoteUserToAdmin` | `php artisan users:promote-admin {email}`。有効なユーザーを管理者にする | 同上 |
 | `Services\GuestTrialCreditService` | 端末ごとのゲスト試用回数の確認・消費・返却。端末のトークンは HMAC だけを保存する | `guest_trial_credits` テーブル（各アプリの migration が作成済み）、`config/app-foundation.php` の上限 |
-| `Http\Controllers\StripeWebhookController` | Stripe の署名を検証し、イベントをアプリのハンドラーへ渡す | `Contracts\HandlesStripeWebhooks` の実装をコンテナに登録する、`services.stripe.webhook_secret`、CSRF の除外。いまは zen-app だけが使う |
+| `Http\Controllers\StripeWebhookController` | Stripe の署名を検証し、イベントをアプリのハンドラーへ渡す | `Contracts\HandlesStripeWebhooks` の実装をコンテナに登録する、署名のシークレット（既定は `services.stripe.webhook_secret`）、CSRF の除外 |
+| `PersonalInfo\PersonalInfoScanner`、`PersonalInfo\LlmInspectScanner` | 文章を llm-inspect-server に送り、個人情報と思われる箇所（ルール ID とバイト範囲）を受け取る。確認できなかったときは `PersonalInfo\PersonalInfoDetectionUnavailable` | `services.llm_inspect` の設定 |
 | `Mail\MailPortTransport` | MailPort の API でメールを送る Laravel のメールトランスポート（`mailport`） | `config/mail.php` のメーラー、`services.mailport` の API キーとエンドポイント |
 
 migration は含めていません。両方のアプリで適用済みの migration を、そのまま各アプリに残しています。
@@ -27,7 +28,7 @@ Packagist には登録していないので、`composer.json` にリポジトリ
         { "type": "vcs", "url": "https://github.com/TakahiroNago/laravel-app-foundation" }
     ],
     "require": {
-        "takahironago/laravel-app-foundation": "^0.2"
+        "takahironago/laravel-app-foundation": "^0.3"
     }
 }
 ```
@@ -98,6 +99,14 @@ Route::post('/stripe/webhook', StripeWebhookController::class)->name('stripe.web
 
 署名のシークレットが未設定なら 503、署名か本文が不正なら 400 を返し、どちらの場合もハンドラーは呼びません。
 
+シークレットを `services.stripe.webhook_secret` 以外に置いているアプリは、その設定キーを `config/app-foundation.php` に書きます。
+
+```php
+'stripe_webhook' => [
+    'secret_config' => 'services.stripe.ecommerce_webhook_secret',
+],
+```
+
 ### 5. MailPort でのメール送信
 
 ```php
@@ -133,6 +142,22 @@ Route::post('/stripe/webhook', StripeWebhookController::class)->name('stripe.web
       'mailers' => ['mailport', 'smtp'],
   ],
   ```
+
+### 6. 個人情報の検出
+
+```php
+// config/services.php
+'llm_inspect' => [
+    'url' => env('LLM_INSPECT_URL', 'http://127.0.0.1:8787'),
+    'token' => env('LLM_INSPECT_TOKEN'),
+    'connect_timeout' => (float) env('LLM_INSPECT_CONNECT_TIMEOUT', 1),
+    'timeout' => (float) env('LLM_INSPECT_TIMEOUT', 3),
+],
+```
+
+`PersonalInfoScanner` を型指定すると `LlmInspectScanner` が渡されます。`scan()` は、見つかった箇所ごとにルール ID と文章内のバイト範囲を返します。見つかった箇所をどう扱うか（伏せ字、警告、公開の可否）はアプリが決めます。
+
+サーバーに届かない、エラーが返る、応答の形が違う、URL が未設定、のいずれでも `PersonalInfoDetectionUnavailable` になります。そのときは文章を未確認として扱ってください。例外の文言に文章の中身は入りません。
 
 ## 開発
 

@@ -7,6 +7,8 @@ use Illuminate\Mail\MailManager;
 use Illuminate\Support\ServiceProvider;
 use TakahiroNago\AppFoundation\Console\PromoteUserToAdmin;
 use TakahiroNago\AppFoundation\Mail\MailPortTransport;
+use TakahiroNago\AppFoundation\PersonalInfo\LlmInspectScanner;
+use TakahiroNago\AppFoundation\PersonalInfo\PersonalInfoScanner;
 use TakahiroNago\AppFoundation\Services\GuestTrialCreditService;
 
 class AppFoundationServiceProvider extends ServiceProvider
@@ -18,6 +20,8 @@ class AppFoundationServiceProvider extends ServiceProvider
         $this->app->bind(GuestTrialCreditService::class, fn (): GuestTrialCreditService => new GuestTrialCreditService(
             (int) config('app-foundation.guest_trial.credit_limit'),
         ));
+
+        $this->app->bindIf(PersonalInfoScanner::class, LlmInspectScanner::class);
 
         // The "mailport" mail transport. Values set on the mailer take precedence over config/services.php.
         $this->callAfterResolving('mail.manager', function (MailManager $manager): void {
